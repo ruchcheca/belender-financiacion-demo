@@ -137,7 +137,7 @@ main{width:min(1480px,100%);margin:0 auto;padding:26px clamp(16px,4vw,64px) 30px
 .shot.is-taken{border:2px solid var(--green)}.shot.is-taken svg{opacity:1}.shot.is-taken span{color:var(--green-d)}
 .art{display:grid;place-items:center;flex:1 1 auto!important;min-height:190px;margin-bottom:12px;border-radius:16px;background:#f3f6f1;color:var(--green-d);overflow:hidden}
 .art svg{width:200px;height:auto}
-.art--dark{background:#141c17}
+.art--dark{background:#141c17}.art--low{min-height:112px}
 .art .wave{transform-origin:center;animation:wave 1.8s ease-out infinite;opacity:0}.art .wave:nth-of-type(2){animation-delay:.6s}
 @keyframes wave{0%{opacity:0;transform:scale(.7)}35%{opacity:.9}100%{opacity:0;transform:scale(1.15)}}
 .art svg.tilt{width:220px;animation:tilt 2.6s ease-in-out infinite}
@@ -216,6 +216,6 @@ pre{max-height:460px;margin:0;padding:18px 20px;overflow:auto;border-radius:14px
 .foot{margin-top:18px;color:var(--muted);font-size:13px}
 
 @media(max-width:1120px){.topbar{grid-template-columns:1fr auto}.phases{grid-column:1/-1;grid-row:2;justify-self:center}}
-@media(max-width:920px){.outcome,.journey{grid-template-columns:minmax(0,1fr)}.journey{--phone-h:640px}.head{flex-direction:column;align-items:flex-start;gap:14px}.context{height:auto;padding:24px}.dialog-body{grid-template-columns:1fr}}
+@media(min-width:921px){.track-group{min-width:min-content}}@media(max-width:920px){.outcome,.journey{grid-template-columns:minmax(0,1fr)}.journey{--phone-h:640px}.head{flex-direction:column;align-items:flex-start;gap:14px}.context{height:auto;padding:24px}.dialog-body{grid-template-columns:1fr}}
 @media(max-width:620px){.phases{width:100%;gap:2px}.topbar{grid-template-columns:minmax(0,1fr) auto;gap:10px}.phase{flex:1 1 auto;justify-content:center;padding:9px 6px;font-size:12.5px}.phase b,.long{display:none}.short{display:inline}.track{gap:5px}.track-label{display:none}.track-group.is-current{flex-grow:1.4}.detail{padding:20px 17px}.detail-head{flex-direction:column}.nav>*{flex:1}.pill-button{height:34px;padding-left:11px;font-size:12px}.brand{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.art .wave{opacity:.6}}

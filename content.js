@@ -16,14 +16,18 @@ const S = {
   step: 'start', photos: { front: false, back: false },
   result: null, json: false, notice: ''
 };
-const needsCertificate = () => S.on.sign || S.on.opendata;   // Firma y la descarga de documentos; Seguimiento usa el poder
+/* Con EUDI Wallet el cliente se identifica al principio. Si captura su documento, lo hace al final, con el préstamo ya
+   concedido: es el paso más incómodo y más caro. Hasta entonces no hay certificado y los documentos se descargan con el login. */
+const idLate = (m = idMethod()) => S.on.id && m !== 'wallet';
+const needsCertificate = () => S.on.sign || (S.on.opendata && !idLate());   // Seguimiento usa el poder
 const needsPublicData = () => S.on.kyc || S.on.opendata;
 const needsLogin = () => S.on.kyc || S.on.opendata;
 const idMethod = () => S.choice.id || 'wallet';
-/* Un único login, que no elige el cliente: SMS si la Seguridad Social basta para las preguntas del formulario; Cl@ve si
-   alguna necesita Hacienda. Los documentos no cuentan: se descargan con el certificado emitido a nombre del cliente. */
-const formNeedsClave = () => S.on.kyc && [...S.fields].some(k => { const f = FIELDS[k](); return !f.opts && !f.sms && !(f.fromId && S.on.id); });
-const accessMethod = () => formNeedsClave() ? 'clave' : 'sms';
+/* Un único login, que no elige el cliente: SMS si basta con la Seguridad Social; Cl@ve si hace falta otra administración.
+   Los documentos solo cuentan cuando la identificación va al final; si no, se descargan con el certificado del cliente. */
+const formNeedsClave = (m = idMethod()) => S.on.kyc && [...S.fields].some(k => { const f = FIELDS[k](); return !f.opts && !f.sms && !(f.fromId && S.on.id && !idLate(m)); });
+const docsNeedClave = (m = idMethod()) => S.on.opendata && idLate(m) && DOCS().some(([, , admin]) => admin !== SS());
+const accessMethod = (m = idMethod()) => formNeedsClave(m) || docsNeedClave(m) ? 'clave' : 'sms';
 const ID_NAME = () => ({ wallet: 'EUDI Wallet', chip: t('DNI con chip', 'ID card with chip'), agent: t('DNI con agente', 'ID card with agent') });
 const KYC_NAME = () => ({ clave: 'Cl@ve', sms: 'SMS' });
 
@@ -100,7 +104,7 @@ setForm(new URLSearchParams(location.search).get('f') || 'kyc');
 function formRows() {
   const rows = Object.keys(FIELDS).filter(k => S.fields.has(k)).map(k => {
     const f = FIELDS[k]();
-    const source = f.opts ? null : f[accessMethod()] || (f.fromId && S.on.id ? t('Identificación', 'Identification') : null);
+    const source = f.opts ? null : f[accessMethod()] || (f.fromId && S.on.id && !idLate() ? t('Identificación', 'Identification') : null);
     const v = accessMethod() === 'sms' && f.vSms || f.v;
     return { key: k, label: f.l, opts: f.opts, source, value: source ? v : f.opts ? f.opts[S.answers[k] || 0] : S.answers[k] || v };
   });
@@ -108,7 +112,7 @@ function formRows() {
 }
 
 /* ---------- Documentos Opendata ---------- */
-/* Catálogo por administración. Cada documento: [clave, nombre]. Todos se descargan con el certificado del cliente. */
+/* Catálogo por administración. Cada documento: [clave, nombre]. */
 const DOC_GROUPS = () => [
   [SS(), [['employment_history', t('Vida laboral', 'Employment history')], ['contributions', t('Cotizaciones', 'Contributions')], ['ss_debts', t('Deudas SS', 'Social Security debts')], ['pensions', t('Pensiones', 'Pensions')], ['self_employed', t('Autónomo', 'Self-employed')]]],
   ['AEAT', [['withholding_certificate', t('Certificado de retenciones', 'Withholding certificate')], ['income_tax_return', t('Renta', 'Income tax return')], ['tax_forms', t('Modelos fiscales', 'Tax forms')], ['aeat_debts', t('Deudas AEAT', 'Tax debts')], ['tax_census', t('Censo', 'Tax census')]]],

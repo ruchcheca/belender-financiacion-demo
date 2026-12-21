@@ -23,8 +23,8 @@ const RESULTS = {
       summary: t('Verificada con ', 'Verified with ') + ID_NAME()[m], title: t('Identidad verificada', 'Identity verified'),
       text: {
         wallet: t('Recibes los datos del PID ya validados. No hay imágenes porque el cliente no captura nada.', 'You receive the validated PID data. There are no images because the customer captures nothing.'),
-        chip: t('Recibes los datos firmados del chip, las imágenes y el resultado de cada comprobación.', 'You receive the signed chip data, the images and the result of each check.'),
-        agent: t('Recibes los datos del documento, las imágenes y el resultado de cada comprobación, incluida la revisión del agente.', 'You receive the document data, the images and the result of each check, including the agent’s review.')
+        chip: t('Recibes los datos firmados del chip, las imágenes y el resultado de cada comprobación. Llega después de conceder el préstamo.', 'You receive the signed chip data, the images and the result of each check. It arrives after the loan is approved.'),
+        agent: t('Recibes los datos del documento, las imágenes y el resultado de cada comprobación, incluida la revisión del agente. Llega después de conceder el préstamo.', 'You receive the document data, the images and the result of each check, including the agent’s review. It arrives after the loan is approved.')
       }[m],
       html: `<div class="split"><div><h3>${t('Datos', 'Data')}</h3>${table(null, person, 'kv')}</div><div><h3>${t('Comprobaciones', 'Checks')}</h3>${ticks(checks)}</div></div>` +
         `<div class="callout"><strong>${t('Archivos incluidos', 'Files included')}</strong><ul>${files.map(f => `<li>${f}</li>`).join('')}</ul></div>`,
@@ -43,6 +43,7 @@ const RESULTS = {
       summary: rows.length ? t(`Validado por el cliente, ${auto} de ${rows.length} datos oficiales`, `Validated by the customer, ${auto} of ${rows.length} official answers`) : t('Sin preguntas', 'No questions'),
       title: t('Formulario validado por el cliente', 'Form validated by the customer'),
       text: accessMethod() === 'sms' ? t('El sistema usó SMS porque tus preguntas solo necesitan datos de la Seguridad Social. El resto lo declara el cliente.', 'The system used SMS because your questions only need Social Security data. The customer declares the rest.')
+        : !formNeedsClave() ? t('El sistema usó Cl@ve porque alguno de tus documentos no está en la Seguridad Social. El cliente declara solo lo que no consta en las administraciones.', 'The system used Cl@ve because one of your documents is not held by Social Security. The customer only declares what the administrations do not hold.')
         : t('El sistema usó Cl@ve porque alguna pregunta necesita datos de Hacienda. Los datos oficiales salen de Hacienda y de la Seguridad Social; el cliente declara solo lo que no consta en ellas.', 'The system used Cl@ve because a question needs tax agency data. The official data comes from the tax agency and Social Security; the customer only declares what they do not hold.'),
       html: rows.length ? `<p class="form-meta">${tag(FORMS[S.form]().name)} <span>${t('Validado el', 'Validated on')} ${today()}</span></p>` + table([t('Pregunta', 'Question'), t('Respuesta', 'Answer'), t('Origen', 'Source')], rows.map(r => [esc(r.label), `<strong>${esc(r.value)}</strong>`, r.source ? tag(r.source) : tag(t('Declarado', 'Declared'), 'own')]))
         : `<p class="callout">${t('El formulario no tiene preguntas. Añádelas en la configuración.', 'The form has no questions. Add some in the configuration.')}</p>`,
@@ -69,9 +70,9 @@ const RESULTS = {
 
   opendata: () => ({
     summary: t(`${DOCS().length} documentos en PDF y JSON`, `${DOCS().length} documents as PDF and JSON`), title: t('Documentos oficiales', 'Official documents'),
-    text: t(`Cada documento llega en dos formatos: el PDF original de la administración y sus datos estructurados, listos para tu motor de decisión. Descargados con el certificado emitido a nombre del cliente.`, `Each document comes in two formats: the original PDF from the administration and its structured data, ready for your decision engine. Downloaded with the certificate issued in the customer’s name.`),
+    text: t(`Cada documento llega en dos formatos: el PDF original de la administración y sus datos estructurados, listos para tu motor de decisión. `, `Each document comes in two formats: the original PDF from the administration and its structured data, ready for your decision engine. `) + (idLate() ? t('Descargados con el acceso del cliente por ', 'Downloaded with the customer’s access via ') + KYC_NAME()[accessMethod()] + '.' : t('Descargados con el certificado emitido a nombre del cliente.', 'Downloaded with the certificate issued in the customer’s name.')),
     html: table([t('Documento', 'Document'), t('Administración', 'Administration'), t('Formato', 'Format')], DOCS().map(([, n, s]) => [`<strong>${n}</strong>`, s, `${tag('PDF')} ${tag('JSON')}`])),
-    json: { status: 'all_documents_downloaded', access: 'customer_certificate', documents: DOCS().map(([k]) => ({ type: k, pdf: k + '.pdf', json: k + '.json' })) }
+    json: { status: 'all_documents_downloaded', access: idLate() ? accessMethod() : 'customer_certificate', documents: DOCS().map(([k]) => ({ type: k, pdf: k + '.pdf', json: k + '.json' })) }
   }),
 
   sign: () => ({

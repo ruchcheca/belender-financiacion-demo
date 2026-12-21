@@ -47,7 +47,8 @@
     $('#to-journey').addEventListener('click', () => setPhase('journey'));
     $$('[data-setup]').forEach(b => b.addEventListener('click', () => openDialog(b.dataset.setup)));
   }
-  function accessLine() {
+  function accessLine() {   // el acceso puede depender de cómo se identifique el cliente
+    if (S.on.id && accessMethod('wallet') !== accessMethod('chip')) return t('El cliente accede con <strong>SMS</strong> si usa su EUDI Wallet y con <strong>Cl@ve</strong> si captura su documento.', 'The customer accesses with <strong>SMS</strong> if they use their EUDI Wallet and with <strong>Cl@ve</strong> if they capture their document.');
     return accessMethod() === 'sms' ? t('Con estas preguntas el cliente accede con <strong>SMS</strong>: basta con la Seguridad Social.', 'With these questions the customer accesses with <strong>SMS</strong>: Social Security is enough.')
       : t('Con estas preguntas el cliente accede con <strong>Cl@ve</strong>: alguna necesita datos de Hacienda.', 'With these questions the customer accesses with <strong>Cl@ve</strong>: one needs tax agency data.');
   }
@@ -55,7 +56,7 @@
   function openDialog(kind) { dialogKind = kind; renderDialog(); dialog.showModal(); }
   function renderDialog() { dialog.classList.toggle('is-narrow', dialogKind === 'monitor'); ({ kyc: renderForm, opendata: renderDocs, monitor: renderAlerts })[dialogKind](); }
   function renderForm() {
-    const keys = Object.keys(FIELDS), row = k => { const f = FIELDS[k](); return `<label class="check"><input type="checkbox" data-field="${k}" ${S.fields.has(k) ? 'checked' : ''}><span>${f.l}</span>${f.opts ? '' : `<small>${f.sms ? t('Cl@ve o SMS', 'Cl@ve or SMS') : f.fromId && S.on.id ? t('Cl@ve o Identificación', 'Cl@ve or Identification') : t('Solo Cl@ve', 'Cl@ve only')}</small>`}</label>`; };
+    const keys = Object.keys(FIELDS), row = k => { const f = FIELDS[k](); return `<label class="check"><input type="checkbox" data-field="${k}" ${S.fields.has(k) ? 'checked' : ''}><span>${f.l}</span>${f.opts ? '' : `<small>${f.sms ? t('Cl@ve o SMS', 'Cl@ve or SMS') : f.fromId && S.on.id ? t('Cl@ve o EUDI Wallet', 'Cl@ve or EUDI Wallet') : t('Solo Cl@ve', 'Cl@ve only')}</small>`}</label>`; };
     dialog.setAttribute('aria-labelledby', 'kyc-title');
     dialog.innerHTML = `<div class="dialog-head"><h2 id="kyc-title">${t('Tu formulario', 'Your form')}</h2><p>${t('Parte de una plantilla y ajusta las preguntas que verá el cliente.', 'Start from a template and adjust the questions the customer will see.')}</p><div class="templates">${Object.keys(FORMS).map(k => `<button type="button" data-form="${k}" aria-pressed="${S.form === k}"><strong>${FORMS[k]().name}</strong><span>${FORMS[k]().text}</span></button>`).join('')}</div></div>
       <div class="dialog-body"><div><h3>${t('Se autorrellenan', 'Filled in automatically')}</h3>${keys.filter(k => !FIELDS[k]().opts).map(row).join('')}</div>
@@ -69,8 +70,9 @@
     $('#close-kyc').addEventListener('click', () => dialog.close());
   }
   function docsLine() {
-    return !S.docs.size ? t('Marca al menos un documento.', 'Select at least one document.')
-      : t('Se descargan con el certificado emitido a nombre del cliente.', 'They are downloaded with the certificate issued in the customer’s name.');
+    const n = S.docs.size;
+    return !n ? t('Marca al menos un documento.', 'Select at least one document.')
+      : t(`${n} ${n > 1 ? 'documentos marcados' : 'documento marcado'}.`, `${n} ${n > 1 ? 'documents' : 'document'} selected.`);
   }
   function renderDocs() {
     dialog.setAttribute('aria-labelledby', 'dlg-title');

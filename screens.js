@@ -2,6 +2,7 @@
 const ART = {
   front: '<svg viewBox="0 0 260 104" aria-hidden="true"><rect width="260" height="104" fill="#e4efdb"/><rect x="16" y="20" width="54" height="66" rx="6" fill="#b9d0a8"/><circle cx="43" cy="44" r="12" fill="#f4f9ef"/><path d="M22 86c2-20 40-20 42 0z" fill="#f4f9ef"/><g fill="#86a571"><rect x="86" y="22" width="96" height="8" rx="4"/><rect x="86" y="40" width="110" height="6" rx="3"/><rect x="86" y="54" width="84" height="6" rx="3"/></g><rect x="208" y="20" width="36" height="26" rx="5" fill="#d8b45c"/></svg>',
   back: '<svg viewBox="0 0 260 104" aria-hidden="true"><rect width="260" height="104" fill="#e4efdb"/><g fill="#86a571"><rect x="16" y="12" width="112" height="6" rx="3"/><rect x="16" y="25" width="82" height="6" rx="3"/></g><g fill="#4d6b3c"><rect x="16" y="42" width="228" height="6" rx="1"/><rect x="16" y="53" width="228" height="6" rx="1"/><rect x="16" y="64" width="160" height="6" rx="1"/></g></svg>',
+  expiry: '<svg viewBox="0 0 260 104" aria-hidden="true"><rect width="260" height="104" rx="10" fill="#e4efdb"/><rect x="16" y="20" width="54" height="66" rx="6" fill="#b9d0a8"/><circle cx="43" cy="44" r="12" fill="#f4f9ef"/><path d="M22 86c2-20 40-20 42 0z" fill="#f4f9ef"/><g fill="#86a571"><rect x="86" y="22" width="96" height="8" rx="4"/><rect x="86" y="40" width="110" height="6" rx="3"/><rect x="86" y="70" width="44" height="6" rx="3"/></g><rect x="208" y="20" width="36" height="26" rx="5" fill="#d8b45c"/><rect x="142" y="60" width="102" height="28" rx="7" fill="#fff" stroke="#5e8f4a" stroke-width="2.5"/><rect x="152" y="71" width="82" height="6" rx="3" fill="#4a753a"/></svg>',
   chip: '<svg viewBox="0 0 200 170" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wave" d="M70 52a42 42 0 0 1 60 0"/><path class="wave" d="M58 38a60 60 0 0 1 84 0"/><rect x="66" y="62" width="68" height="100" rx="12" fill="#fff"/><rect x="38" y="84" width="124" height="60" rx="9" fill="#e4efdb"/><rect x="50" y="98" width="26" height="20" rx="4" fill="#d8b45c" stroke="none"/><path d="M90 102h56M90 116h40"/></svg>',
   selfie: '<svg viewBox="0 0 200 180" fill="none" aria-hidden="true"><ellipse cx="100" cy="90" rx="62" ry="80" fill="#26332a" stroke="#9bc77b" stroke-width="4" stroke-dasharray="10 8"/><circle cx="100" cy="76" r="26" fill="#9bc77b"/><path d="M60 140c8-36 72-36 80 0-10 14-24 24-40 24s-30-10-40-24z" fill="#9bc77b"/></svg>',
   hologram: '<svg class="tilt" viewBox="0 0 260 150" aria-hidden="true"><defs><linearGradient id="holo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9bc77b"/><stop offset=".5" stop-color="#d8b45c"/><stop offset="1" stop-color="#86b8d8"/></linearGradient></defs><rect x="14" y="14" width="232" height="122" rx="12" fill="#e4efdb" stroke="#b9d0a8" stroke-width="2"/><rect x="30" y="32" width="54" height="66" rx="6" fill="#b9d0a8"/><circle cx="57" cy="56" r="12" fill="#f4f9ef"/><path d="M36 98c2-20 40-20 42 0z" fill="#f4f9ef"/><g fill="#86a571"><rect x="100" y="36" width="96" height="8" rx="4"/><rect x="100" y="54" width="110" height="6" rx="3"/><rect x="100" y="68" width="84" height="6" rx="3"/></g><circle class="holo" cx="206" cy="104" r="20" fill="url(#holo)"/></svg>',
@@ -19,20 +20,27 @@ const qr = () => {
 
 /* ---------- Orden de las pantallas ---------- */
 function journeySteps() {
-  const o = S.on, id = idMethod(), list = [{ key: 'start', mod: 'lender' }];
+  const o = S.on, late = idLate(), list = [{ key: 'start', mod: 'lender' }];
   const add = (mod, ...keys) => keys.forEach(key => list.push({ key, mod }));
   if (o.id) {
     add('id', 'idChoose');
-    if (id === 'wallet') add('id', 'walletOpen', 'walletShare');
-    /* Primero el NFC. Con chip: anverso y reverso. Sin chip: anverso, reverso, holograma, selfie, OTP y revisión del agente. */
-    else { add('id', 'chip', 'front', 'back'); if (id === 'agent') add('id', 'hologram', 'selfie', 'otp', 'agent'); }
-    add('id', 'idDone');
+    if (!late) add('id', 'walletOpen', 'walletShare', 'idDone');
   }
   if (needsPublicData() || needsCertificate()) add('consent', 'consent');
-  if (needsLogin()) add('access', 'login');          // un solo login para el formulario y los documentos
+  if (needsLogin()) {                                // un solo login para el formulario y los documentos
+    if (late) add('access', 'accessData');           // con el wallet, este dato ya lo tenemos
+    add('access', 'login');
+  }
   if (o.kyc) add('kyc', 'kycForm');
   if (o.opendata) add('opendata', 'documents');
-  if (o.sign) { add('lender', 'approved'); add('sign', 'signature'); }
+  if (o.sign || late) add('lender', 'approved');
+  if (late) {
+    /* Primero el NFC. Con chip: anverso y reverso. Sin chip: anverso, reverso, holograma, selfie, OTP y revisión del agente. */
+    add('id', 'chip', 'front', 'back');
+    if (idMethod() === 'agent') add('id', 'hologram', 'selfie', 'otp', 'agent');
+    add('id', 'idDone');
+  }
+  if (o.sign) add('sign', 'signature');
   add('lender', 'end');
   return list;
 }
@@ -62,9 +70,11 @@ const SCREENS = {
   /* Identificación */
   idChoose: () => ({
     choose: 'id',
-    screen: head('', t('Identifícate', 'Identify yourself'), t('Elige cómo quieres acreditar quién eres.', 'Choose how to prove who you are.')) + '<div class="choices">' + choice('id', 'wallet', 'wallet', 'EUDI Wallet', t('Comparte tu identidad desde tu cartera digital', 'Share your identity from your digital wallet'), t('Recomendado', 'Recommended')) + choice('id', 'chip', 'camera', t('Capturar documento de identidad', 'Capture ID document'), t('Con tu DNI y la cámara del móvil', 'With your ID card and your phone’s camera')) + '</div>',
+    screen: head('', t('Identifícate', 'Identify yourself'), t('Elige cómo quieres acreditar quién eres.', 'Choose how to prove who you are.')) + '<div class="choices">' + choice('id', 'wallet', 'wallet', 'EUDI Wallet', t('Comparte tu identidad desde tu cartera digital', 'Share your identity from your digital wallet'), t('Recomendado', 'Recommended')) + choice('id', 'chip', 'camera', t('Capturar documento de identidad', 'Capture ID document'), t('Con tu DNI y la cámara del móvil, cuando te concedan el préstamo', 'With your ID card and your phone’s camera, once your loan is approved')) + '</div>',
     title: t('Dos formas de identificarse', 'Two ways to identify'),
-    text: t('El cliente elige entre compartir su identidad digital europea o capturar su documento. El resto del recorrido es el mismo.', 'The customer chooses between sharing their European digital identity or capturing their document. The rest of the journey is the same.')
+    text: t('El cliente elige entre compartir su identidad digital europea o capturar su documento. El orden del recorrido cambia según lo que elija.', 'The customer chooses between sharing their European digital identity or capturing their document. The order of the journey depends on their choice.'),
+    list: [t('<strong>EUDI Wallet:</strong> se identifica ahora, en dos pasos.', '<strong>EUDI Wallet:</strong> they identify themselves now, in two steps.'), t('<strong>Documento de identidad:</strong> lo captura al final, con el préstamo ya concedido.', '<strong>ID document:</strong> they capture it at the end, once the loan is approved.')],
+    detail: t('Capturar el documento es el paso más incómodo para el cliente y el más caro. Al final, solo lo hacen los clientes con el préstamo concedido.', 'Capturing the document is the most demanding step for the customer and the most expensive one. At the end, only customers with an approved loan do it.')
   }),
   walletOpen: () => ({
     screen: head('EUDI Wallet', t('Abre tu wallet', 'Open your wallet'), t('Te pediremos permiso para leer tu identidad.', 'We will ask your permission to read your identity.')) + qr() + `<p class="note center">${t('Si tu wallet está en otro móvil, escanea este código.', 'If your wallet is on another phone, scan this code.')}</p>` + cta(t('Abrir wallet en este móvil', 'Open wallet on this phone')),
@@ -114,7 +124,11 @@ const SCREENS = {
     title: t('Revisión de un agente', 'Agent review'),
     text: t('Sin la lectura del chip, una persona valida la identificación antes de darla por buena.', 'Without the chip reading, a person validates the identification before it is accepted.')
   }),
-  idDone: () => ({
+  idDone: () => idLate() ? ({
+    screen: success(t('Identidad verificada', 'Identity verified'), S.on.sign ? t('Hemos emitido un certificado digital a tu nombre para que firmes el contrato.', 'We have issued a digital certificate in your name so you can sign the contract.') : t('Ya sabemos que eres tú, Lucía.', 'We know it’s you, Lucía.'), S.on.sign ? t('Ver contrato', 'View contract') : go()),
+    title: S.on.sign ? t('La identidad abre la puerta al certificado', 'Identity makes the certificate possible') : t('Identidad verificada', 'Identity verified'),
+    text: S.on.sign ? t('Con esta verificación se emite el certificado digital a nombre del cliente. Con él firma el contrato.', 'This verification is used to issue the digital certificate in the customer’s name. They use it to sign the contract.') : t('El resultado y sus evidencias quedan listos para entregarse al financiador.', 'The result and its evidence are ready to be delivered to the lender.')
+  }) : ({
     screen: success(t('Identidad verificada', 'Identity verified'), needsCertificate() ? t('Con tu autorización, emitiremos un certificado digital a tu nombre.', 'With your authorisation, we will issue a digital certificate in your name.') : t('Ya sabemos que eres tú, Lucía.', 'We know it’s you, Lucía.'), go()),
     title: needsCertificate() ? t('La identidad abre la puerta al certificado', 'Identity makes the certificate possible') : t('Identidad verificada', 'Identity verified'),
     text: needsCertificate() ? t('Con esta verificación se emite el certificado digital a nombre del cliente.', 'This verification is used to issue the digital certificate in the customer’s name.') : t('El resultado y sus evidencias quedan listos para entregarse al financiador.', 'The result and its evidence are ready to be delivered to the lender.')
@@ -135,19 +149,40 @@ const SCREENS = {
     };
   },
 
-  /* Login único para el formulario y los documentos: lo elige el sistema (accessMethod) y el cliente va directo al código */
-  login: () => {
+  /* Solo si el documento se captura al final: Cl@ve pide la caducidad del DNI y el SMS de la Seguridad Social, la fecha de nacimiento */
+  accessData: () => {
     const sms = accessMethod() === 'sms';
+    return {
+      screen: head(sms ? 'SMS' : 'Cl@ve', sms ? t('¿Cuándo naciste?', 'When were you born?') : t('¿Cuándo caduca tu DNI?', 'When does your ID card expire?'), t('Necesitamos esta fecha para enviarte el código.', 'We need this date to send you the code.')) +
+        (sms ? field(t('Fecha de nacimiento', 'Date of birth'), 'value="14/03/1991" inputmode="numeric" maxlength="10"')
+          : field(t('Fecha de caducidad del DNI', 'ID card expiry date'), 'value="20/05/2031" inputmode="numeric" maxlength="10"') + `<div class="art art--low">${ART.expiry}</div><p class="note">${t('Está en el anverso de tu DNI, como «Validez».', 'It is on the front of your ID card, as “Validez”.')}</p>`) +
+        cta(t('Enviar código', 'Send code')),
+      title: sms ? t('Antes del código, la fecha de nacimiento', 'Before the code, the date of birth') : t('Antes del código, la caducidad del DNI', 'Before the code, the ID card’s expiry date'),
+      text: sms ? t('Para enviar el código hacen falta el DNI y la fecha de nacimiento. El DNI ya está en la solicitud. La fecha la escribe el cliente, porque todavía no ha capturado su documento.', 'Sending the code requires the ID number and the date of birth. The ID number is already in the application. The customer types the date, because they have not captured their document yet.')
+        : t('Para enviar el código, Cl@ve necesita el DNI y su fecha de caducidad. El DNI ya está en la solicitud. La fecha la escribe el cliente, porque todavía no ha capturado su documento.', 'To send the code, Cl@ve needs the ID number and the card’s expiry date. The ID number is already in the application. The customer types the date, because they have not captured their document yet.'),
+      detail: t('Con EUDI Wallet esta pantalla no aparece: la fecha sale del wallet.', 'With the EUDI Wallet this screen does not appear: the date comes from the wallet.')
+    };
+  },
+
+  /* Login único para el formulario y los documentos: lo elige el sistema (accessMethod) */
+  login: () => {
+    const sms = accessMethod() === 'sms', late = idLate(), form = formNeedsClave(), docs = docsNeedClave();
     return {
       screen: head(sms ? 'SMS' : 'Cl@ve', t('Introduce el código', 'Enter the code'), t('Te lo acabamos de enviar al móvil.', 'We have just sent it to your phone.')) + field(t('Código de acceso', 'Access code'), 'inputmode="numeric" maxlength="8" placeholder="••••••"') + `<p class="note">${t('En esta demo cualquier código vale y no se envía ningún SMS.', 'In this demo any code works and no SMS is sent.')}</p>` + cta(t('Validar código', 'Validate code')),
       title: sms ? t('Acceso con SMS, elegido por el sistema', 'SMS access, chosen by the system') : t('Acceso con Cl@ve, elegido por el sistema', 'Cl@ve access, chosen by the system'),
-      text: !sms ? t('El acceso es con Cl@ve porque alguna pregunta del formulario necesita datos que no están en la Seguridad Social.', 'Access is with Cl@ve because a question in the form needs data that Social Security does not hold.')
+      text: form && docs ? t('El acceso es con Cl@ve porque el formulario y los documentos necesitan datos que no están en la Seguridad Social.', 'Access is with Cl@ve because the form and the documents need data that Social Security does not hold.')
+        : docs ? t('El acceso es con Cl@ve porque algún documento no está en la Seguridad Social.', 'Access is with Cl@ve because one of the documents is not held by Social Security.')
+        : late && sms && S.on.opendata ? t('Todo lo que has pedido está en la Seguridad Social, así que basta con un SMS.', 'Everything you asked for is held by Social Security, so an SMS is enough.')
+        : !sms ? t('El acceso es con Cl@ve porque alguna pregunta del formulario necesita datos que no están en la Seguridad Social.', 'Access is with Cl@ve because a question in the form needs data that Social Security does not hold.')
         : S.on.kyc ? t('Las preguntas del formulario solo necesitan datos de la Seguridad Social, así que basta con un SMS.', 'The form questions only need Social Security data, so an SMS is enough.')
         : t('Basta con un SMS.', 'An SMS is enough.'),
-      list: [
+      list: late ? [
+        S.on.opendata && t('Los documentos se descargan con este mismo acceso.', 'The documents are downloaded with this same access.'),
+        t('El cliente no elige el acceso: solo escribe la fecha y el código.', 'The customer does not choose the access: they only type the date and the code.')
+      ].filter(Boolean) : [
         S.on.opendata && t('Los documentos se descargan con el certificado emitido a nombre del cliente, sea cual sea la administración.', 'The documents are downloaded with the certificate issued in the customer’s name, whatever the administration.'),
         t('El cliente no elige el acceso ni vuelve a escribir sus datos: va directo al código.', 'The customer does not choose the access or re-enter their details: they go straight to the code.'),
-        S.on.id ? t('Los datos de acceso salen de la solicitud y de la identificación (wallet o documento).', 'The access details come from the application and the identification (wallet or document).')
+        S.on.id ? t('Los datos de acceso salen de la solicitud y del wallet.', 'The access details come from the application and the wallet.')
           : sms ? t('El DNI sale de la solicitud y la fecha de nacimiento, del wallet.', 'The ID number comes from the application and the date of birth from the wallet.')
           : t('El DNI sale de la solicitud y la fecha de validez del DNI, del wallet.', 'The ID number comes from the application and the ID card’s validity date from the wallet.')
       ].filter(Boolean),
@@ -172,15 +207,18 @@ const SCREENS = {
   documents: () => ({
     screen: head('Opendata', t('Estamos reuniendo tus documentos', 'We are gathering your documents'), t('No tienes que hacer nada.', 'You do not need to do anything.')) + doneList(DOCS().map(([, n, s]) => [n, s])) + cta(go()),
     title: t('Extracción de documentos y datos', 'Retrieval of documents and data'),
-    text: t('Belender descarga los documentos originales de cada administración con el certificado emitido a nombre del cliente y extrae sus datos. El cliente no introduce más códigos.', 'Belender downloads the original documents from each administration with the certificate issued in the customer’s name and extracts their data. The customer does not enter any more codes.'),
+    text: idLate() ? t('Belender descarga los documentos originales de cada administración con el acceso que el cliente ya ha autorizado y extrae sus datos. El cliente no introduce más códigos.', 'Belender downloads the original documents from each administration with the access the customer has already authorised and extracts their data. The customer does not enter any more codes.')
+      : t('Belender descarga los documentos originales de cada administración con el certificado emitido a nombre del cliente y extrae sus datos. El cliente no introduce más códigos.', 'Belender downloads the original documents from each administration with the certificate issued in the customer’s name and extracts their data. The customer does not enter any more codes.'),
     detail: t('El acceso puede ser con Cl@ve, con el certificado del cliente o con el poder.', 'Access can be with Cl@ve, the customer’s certificate or the power of attorney.')
   }),
 
-  /* Firma */
+  /* Decisión del financiador; después, la captura del documento (si no hubo wallet) y la firma */
   approved: () => ({
-    screen: success(t('¡Préstamo concedido!', 'Loan approved!'), t('Solo falta firmar el contrato.', 'All that’s left is signing the contract.'), t('Ver contrato', 'View contract')),
+    screen: idLate() ? success(t('¡Préstamo concedido!', 'Loan approved!'), S.on.sign ? t('Solo falta verificar tu identidad y firmar el contrato. Ten tu DNI a mano.', 'All that’s left is verifying your identity and signing the contract. Have your ID card to hand.') : t('Solo falta verificar tu identidad. Ten tu DNI a mano.', 'All that’s left is verifying your identity. Have your ID card to hand.'), t('Verificar mi identidad', 'Verify my identity'))
+      : success(t('¡Préstamo concedido!', 'Loan approved!'), t('Solo falta firmar el contrato.', 'All that’s left is signing the contract.'), t('Ver contrato', 'View contract')),
     title: t('Tu decisión de riesgo', 'Your credit decision'),
-    text: t('Con la información ya entregada, el financiador decide. Belender no interviene en esta decisión.', 'With the information already delivered, the lender decides. Belender plays no part in this decision.')
+    detail: idLate() ? t('Ahora el cliente captura su documento. Es el paso más incómodo y más caro, así que solo llegan a él los clientes con el préstamo concedido.', 'Now the customer captures their document. It is the most demanding and most expensive step, so only customers with an approved loan reach it.') : '',
+    text: idLate() && !['kyc', 'opendata', 'fraud', 'defaults'].some(m => S.on[m]) ? t('El financiador decide si concede el préstamo. Belender no interviene en esta decisión.', 'The lender decides whether to approve the loan. Belender plays no part in this decision.') : t('Con la información ya entregada, el financiador decide. Belender no interviene en esta decisión.', 'With the information already delivered, the lender decides. Belender plays no part in this decision.')
   }),
   signature: () => ({
     screen: head(t('Formalización', 'Formalisation'), t('Firma el contrato', 'Sign the contract'), t('Léelo antes de firmar.', 'Read it before signing.')) + `<div class="art">${ART.contract}</div>` + field(t('Código de firma', 'Signing code'), 'inputmode="numeric" maxlength="8" placeholder="••••••"') + cta(t('Firmar contrato', 'Sign contract')),
@@ -190,7 +228,8 @@ const SCREENS = {
 
   /* Cierre */
   end: () => ({
-    screen: success(S.on.sign ? t('Préstamo formalizado', 'Loan formalised') : t('Solicitud enviada', 'Application sent'), S.on.sign ? t('Recibirás una copia del contrato firmado.', 'You will receive a copy of the signed contract.') : t('Te daremos una respuesta pronto.', 'We will give you an answer soon.'), t('Terminar', 'Finish')),
+    screen: idLate() && !S.on.sign ? success(t('Todo listo', 'All done'), t('Tu préstamo está concedido y tu identidad, verificada.', 'Your loan is approved and your identity is verified.'), t('Terminar', 'Finish'))
+      : success(S.on.sign ? t('Préstamo formalizado', 'Loan formalised') : t('Solicitud enviada', 'Application sent'), S.on.sign ? t('Recibirás una copia del contrato firmado.', 'You will receive a copy of the signed contract.') : t('Te daremos una respuesta pronto.', 'We will give you an answer soon.'), t('Terminar', 'Finish')),
     title: t('Fin del recorrido', 'End of the journey'),
     text: t('El cliente ha terminado. Veamos qué recibe el financiador.', 'The customer has finished. Let’s see what the lender receives.')
   })
