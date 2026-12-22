@@ -32,7 +32,7 @@
       : removed.length ? t(`También hemos desactivado ${listNames(removed)}: sin ${name} no ${removed.length > 1 ? "funcionan" : "funciona"}.`, `We have also switched off ${listNames(removed)}: ${removed.length > 1 ? "they do" : "it does"} not work without ${name}.`) : '';
     restartJourney(); render(); $(`[data-toggle="${m}"]`).focus();
   }
-  function restartJourney() { S.step = 'start'; S.choice = { id: null }; S.photos = { front: false, back: false }; S.answers = {}; S.result = null; S.json = false; }
+  function restartJourney() { S.step = 'start'; S.choice = { process: null, id: null }; S.uploads.clear(); S.photos = { front: false, back: false }; S.answers = {}; S.result = null; S.json = false; }
 
   /* ---------- 1 · Configuración ---------- */
   const SETUP = {   // módulos con botón de configuración
@@ -47,16 +47,17 @@
     $('#to-journey').addEventListener('click', () => setPhase('journey'));
     $$('[data-setup]').forEach(b => b.addEventListener('click', () => openDialog(b.dataset.setup)));
   }
-  function accessLine() {   // el acceso puede depender de cómo se identifique el cliente
-    if (S.on.id && accessMethod('wallet') !== accessMethod('chip')) return t('El cliente accede con <strong>SMS</strong> si usa su EUDI Wallet y con <strong>Cl@ve</strong> si captura su documento.', 'The customer accesses with <strong>SMS</strong> if they use their EUDI Wallet and with <strong>Cl@ve</strong> if they capture their document.');
-    return accessMethod() === 'sms' ? t('Con estas preguntas el cliente accede con <strong>SMS</strong>: basta con la Seguridad Social.', 'With these questions the customer accesses with <strong>SMS</strong>: Social Security is enough.')
-      : t('Con estas preguntas el cliente accede con <strong>Cl@ve</strong>: alguna necesita datos de Hacienda.', 'With these questions the customer accesses with <strong>Cl@ve</strong>: one needs tax agency data.');
+  function accessLine() {   // códigos del proceso automático; cuentan también los documentos de Opendata
+    const a = accesses().map(k => ACCESS()[k]);
+    return !a.length ? t('Todas las respuestas las da el cliente: no hace falta ningún acceso.', 'The customer gives every answer: no access is needed.')
+      : a.length > 1 ? t(`En el proceso automático, el cliente introduce <strong>2 códigos</strong>: ${a.join(' y ')}.`, `In the automatic process, the customer enters <strong>2 codes</strong>: ${a.join(' and ')}.`)
+      : t(`En el proceso automático, el cliente introduce <strong>1 código</strong>: ${a[0]}.`, `In the automatic process, the customer enters <strong>1 code</strong>: ${a[0]}.`);
   }
   let dialogKind = 'kyc';
   function openDialog(kind) { dialogKind = kind; renderDialog(); dialog.showModal(); }
   function renderDialog() { dialog.classList.toggle('is-narrow', dialogKind === 'monitor'); ({ kyc: renderForm, opendata: renderDocs, monitor: renderAlerts })[dialogKind](); }
   function renderForm() {
-    const keys = Object.keys(FIELDS), row = k => { const f = FIELDS[k](); return `<label class="check"><input type="checkbox" data-field="${k}" ${S.fields.has(k) ? 'checked' : ''}><span>${f.l}</span>${f.opts ? '' : `<small>${f.sms ? t('Cl@ve o SMS', 'Cl@ve or SMS') : f.fromId && S.on.id ? t('Cl@ve o EUDI Wallet', 'Cl@ve or EUDI Wallet') : t('Solo Cl@ve', 'Cl@ve only')}</small>`}</label>`; };
+    const keys = Object.keys(FIELDS), row = k => { const f = FIELDS[k](); return `<label class="check"><input type="checkbox" data-field="${k}" ${S.fields.has(k) ? 'checked' : ''}><span>${f.l}</span>${f.opts ? '' : `<small>${f.sms ? t('Cl@ve o SMS', 'Cl@ve or SMS') : t('Solo Cl@ve', 'Cl@ve only')}</small>`}</label>`; };
     dialog.setAttribute('aria-labelledby', 'kyc-title');
     dialog.innerHTML = `<div class="dialog-head"><h2 id="kyc-title">${t('Tu formulario', 'Your form')}</h2><p>${t('Parte de una plantilla y ajusta las preguntas que verá el cliente.', 'Start from a template and adjust the questions the customer will see.')}</p><div class="templates">${Object.keys(FORMS).map(k => `<button type="button" data-form="${k}" aria-pressed="${S.form === k}"><strong>${FORMS[k]().name}</strong><span>${FORMS[k]().text}</span></button>`).join('')}</div></div>
       <div class="dialog-body"><div><h3>${t('Se autorrellenan', 'Filled in automatically')}</h3>${keys.filter(k => !FIELDS[k]().opts).map(row).join('')}</div>
@@ -121,21 +122,23 @@
     $$('[data-next]').forEach(b => b.addEventListener('click', () => move(1)));
     $$('[data-choice],[data-set]').forEach(b => b.addEventListener('click', () => { const [g, v] = (b.dataset.choice || b.dataset.set).split(':'); S.choice[g] = v; move(1); }));
     $$('[data-shot]').forEach(b => b.addEventListener('click', () => { S.photos[b.dataset.shot] = true; render(); $(`[data-shot="${b.dataset.shot}"]`).focus(); }));
+    $$('[data-upload]').forEach(b => b.addEventListener('click', () => { S.uploads.add(b.dataset.upload); render(); ($('.upload:not(.is-done)') || $('.phone-primary')).focus(); }));
     $$('[data-answer]').forEach(f => f.addEventListener('input', () => { S.answers[f.dataset.answer] = f.tagName === 'SELECT' ? +f.value : f.value.trim(); }));
-    const gates = $$('[data-gate]'); gates.forEach(c => c.addEventListener('change', () => { $('.phone-primary').disabled = !gates.every(x => x.checked); }));
   }
 
   /* ---------- 3 · Outcome ---------- */
   function renderOutcome() {
     const mods = active(); if (!mods.includes(S.result)) S.result = mods[0];
-    const r = RESULTS[S.result](), seg = (label, g, names, cur) => `<div class="path"><span id="p-${g}">${label}</span><div class="segmented" role="group" aria-labelledby="p-${g}">${Object.entries(names).map(([k, n]) => `<button type="button" aria-pressed="${k === cur}" data-path="${g}:${k}">${n}</button>`).join('')}</div></div>`;
-    main.innerHTML = `<div class="head"><div><h1>${t('Qué recibe el financiador', 'What the lender receives')}</h1><p>${t('Es el resultado del recorrido elegido. Cámbialo y compara la entrega.', 'This is the result of the chosen journey. Change it and compare what is delivered.')}</p></div></div>
-      ${S.on.id ? `<div class="paths">${seg(MOD.id().name, 'id', ID_NAME(), idMethod())}</div>` : ''}
+    const r = RESULTS[S.result]();
+    /* El outcome sale del camino seguido en el journey; lo que aún no se ha elegido, con la opción recomendada */
+    const path = [needsPublicData() && [PROCESS_NAME()[isManual() ? 'manual' : 'auto'], S.choice.process], S.on.id && [ID_NAME()[idMethod()], S.choice.id]].filter(Boolean), pending = path.some(([, chosen]) => !chosen);
+    main.innerHTML = `<div class="head"><div><h1>${t('Qué recibe el financiador', 'What the lender receives')}</h1><p>${!path.length ? t('Es el resultado de los módulos que has activado.', 'This is the result of the modules you have switched on.') : pending ? t('Aún no has completado el recorrido. Lo que falta sale con la opción recomendada.', 'You have not completed the journey yet. What is missing uses the recommended option.') : t('Es el resultado del camino que has seguido en el customer journey.', 'This is the result of the path you followed in the customer journey.')}</p></div></div>
+      ${path.length ? `<div class="paths"><span class="paths-label">${t('Camino', 'Path')}</span>${path.map(([name, chosen]) => `<span class="step ${chosen ? '' : 'is-pending'}">${name}${chosen ? '' : ` · ${t('recomendado', 'recommended')}`}</span>`).join('')}<button class="link" type="button" id="redo">${pending ? t('Hacer el recorrido', 'Take the journey') : t('Probar otro camino', 'Try another path')}</button></div>` : ''}
       <div class="outcome"><div class="results">${mods.map(m => { const x = RESULTS[m](); return `<button class="result" type="button" aria-pressed="${m === S.result}" data-result="${m}"><span class="module-icon">${ICON[m]}</span><span><strong>${shortName(m)}</strong><span class="${x.alert ? 'is-alert' : ''}">${x.summary}</span></span></button>`; }).join('')}</div>
       <section class="detail" aria-live="polite"><div class="detail-head"><div><h2>${r.title}</h2><p>${r.text}</p></div>${r.json ? `<div class="segmented" role="group" aria-label="${t('Formato', 'Format')}"><button type="button" aria-pressed="${!S.json}" data-json="0">${t('Vista', 'View')}</button><button type="button" aria-pressed="${S.json}" data-json="1">JSON</button></div>` : ''}</div>${S.json && r.json ? `<pre tabindex="0">${esc(JSON.stringify({ [JSON_KEY[S.result]]: r.json }, null, 2))}</pre>` : r.html}</section></div>
       <p class="foot">${t('Datos ficticios. La estructura del JSON es ilustrativa.', 'Fictitious data. The JSON structure is illustrative.')}</p>`;
     const again = sel => { render(); $(sel)?.focus(); };
-    $$('[data-path]').forEach(b => b.addEventListener('click', () => { const [g, v] = b.dataset.path.split(':'); S.choice[g] = v; S.result = g; again(`[data-path="${b.dataset.path}"]`); }));
+    $('#redo')?.addEventListener('click', () => { if (!pending) restartJourney(); setPhase('journey'); });
     $$('[data-result]').forEach(b => b.addEventListener('click', () => { S.result = b.dataset.result; again(`[data-result="${S.result}"]`); if (innerWidth <= 920) $('.detail').scrollIntoView({ block: 'start' }); }));
     $$('[data-json]').forEach(b => b.addEventListener('click', () => { S.json = b.dataset.json === '1'; again(`[data-json="${b.dataset.json}"]`); }));
   }

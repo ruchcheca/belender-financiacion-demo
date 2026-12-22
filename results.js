@@ -22,7 +22,7 @@ const RESULTS = {
     return {
       summary: t('Verificada con ', 'Verified with ') + ID_NAME()[m], title: t('Identidad verificada', 'Identity verified'),
       text: {
-        wallet: t('Recibes los datos del PID ya validados. No hay imágenes porque el cliente no captura nada.', 'You receive the validated PID data. There are no images because the customer captures nothing.'),
+        wallet: t('Recibes los datos del PID ya validados, después de conceder el préstamo. No hay imágenes porque el cliente no captura nada.', 'You receive the validated PID data after the loan is approved. There are no images because the customer captures nothing.'),
         chip: t('Recibes los datos firmados del chip, las imágenes y el resultado de cada comprobación. Llega después de conceder el préstamo.', 'You receive the signed chip data, the images and the result of each check. It arrives after the loan is approved.'),
         agent: t('Recibes los datos del documento, las imágenes y el resultado de cada comprobación, incluida la revisión del agente. Llega después de conceder el préstamo.', 'You receive the document data, the images and the result of each check, including the agent’s review. It arrives after the loan is approved.')
       }[m],
@@ -38,16 +38,17 @@ const RESULTS = {
   },
 
   kyc: () => {
-    const rows = formRows(), auto = rows.filter(r => r.source).length;
+    const manual = isManual(), rows = formRows(), auto = rows.filter(r => r.source).length;
+    const from = [[SS(), t('la Seguridad Social', 'Social Security')], [AEAT(), t('la AEAT', 'the AEAT')]].filter(([a]) => rows.some(r => r.source === a)).map(x => x[1]);
     return {
-      summary: rows.length ? t(`Validado por el cliente, ${auto} de ${rows.length} datos oficiales`, `Validated by the customer, ${auto} of ${rows.length} official answers`) : t('Sin preguntas', 'No questions'),
-      title: t('Formulario validado por el cliente', 'Form validated by the customer'),
-      text: accessMethod() === 'sms' ? t('El sistema usó SMS porque tus preguntas solo necesitan datos de la Seguridad Social. El resto lo declara el cliente.', 'The system used SMS because your questions only need Social Security data. The customer declares the rest.')
-        : !formNeedsClave() ? t('El sistema usó Cl@ve porque alguno de tus documentos no está en la Seguridad Social. El cliente declara solo lo que no consta en las administraciones.', 'The system used Cl@ve because one of your documents is not held by Social Security. The customer only declares what the administrations do not hold.')
-        : t('El sistema usó Cl@ve porque alguna pregunta necesita datos de Hacienda. Los datos oficiales salen de Hacienda y de la Seguridad Social; el cliente declara solo lo que no consta en ellas.', 'The system used Cl@ve because a question needs tax agency data. The official data comes from the tax agency and Social Security; the customer only declares what they do not hold.'),
+      summary: !rows.length ? t('Sin preguntas', 'No questions') : manual ? t(`Rellenado por el cliente, ${rows.length} respuestas`, `Filled in by the customer, ${rows.length} answers`) : t(`Validado por el cliente, ${auto} de ${rows.length} datos oficiales`, `Validated by the customer, ${auto} of ${rows.length} official answers`),
+      title: manual ? t('Formulario rellenado por el cliente', 'Form filled in by the customer') : t('Formulario validado por el cliente', 'Form validated by the customer'),
+      text: manual ? t('El cliente eligió el proceso manual. Todas las respuestas son declaradas: ninguna sale de una administración.', 'The customer chose the manual process. Every answer is declared: none comes from a public administration.')
+        : from.length ? t(`Los datos oficiales salen de ${new Intl.ListFormat('es').format(from)}. El cliente declara solo lo que no consta en las administraciones.`, `The official data comes from ${new Intl.ListFormat('en').format(from)}. The customer only declares what the administrations do not hold.`)
+        : t('Todas las respuestas las declara el cliente.', 'Every answer is declared by the customer.'),
       html: rows.length ? `<p class="form-meta">${tag(FORMS[S.form]().name)} <span>${t('Validado el', 'Validated on')} ${today()}</span></p>` + table([t('Pregunta', 'Question'), t('Respuesta', 'Answer'), t('Origen', 'Source')], rows.map(r => [esc(r.label), `<strong>${esc(r.value)}</strong>`, r.source ? tag(r.source) : tag(t('Declarado', 'Declared'), 'own')]))
         : `<p class="callout">${t('El formulario no tiene preguntas. Añádelas en la configuración.', 'The form has no questions. Add some in the configuration.')}</p>`,
-      json: { form: S.form === 'kyc' ? 'kyc' : 'financial_employment_family', access: accessMethod(), validated_by_customer: true, validated_at: isoDate(), answers: rows.map(r => ({ field: r.key, value: r.value, source: r.source || 'declared' })) }
+      json: { form: S.form === 'kyc' ? 'kyc' : 'financial_employment_family', process: manual ? 'manual' : 'automatic', validated_by_customer: true, validated_at: isoDate(), answers: rows.map(r => ({ field: r.key, value: r.value, source: r.source || 'declared' })) }
     };
   },
 
@@ -59,21 +60,26 @@ const RESULTS = {
     json: null
   }),
 
-  /* Consulta con el DNI de la primera pantalla. El cliente de la demo no figura; el formato es ilustrativo. */
+  /* Consulta con el DNI del cliente. El cliente de la demo no figura; el formato es ilustrativo. */
   defaults: () => ({
     summary: t('No figura con impagos', 'No recorded defaults'), title: t('Fichero de impagos', 'Defaults register'),
-    text: t('Se consulta con el DNI que el cliente da al pedir el préstamo, sin ningún paso más por su parte.', 'The check uses the ID number the customer gives when applying for the loan, with no further steps on their side.'),
+    text: t('Se consulta con el DNI del cliente, sin ningún paso más por su parte.', 'The check uses the customer’s ID number, with no further steps on their side.'),
     html: table(null, [['DNI', '00000000T'], [t('Fecha de la consulta', 'Check date'), today()], [t('Resultado', 'Result'), t('No figura con impagos', 'No recorded defaults')]], 'kv') +
       `<p class="callout">${t('Si el cliente figura, recibes cada impago registrado: acreedor, importe y fecha.', 'If the customer is listed, you receive each recorded default: creditor, amount and date.')}</p>`,
     json: { status: 'not_found', document_number: '00000000T', checked_at: isoDate(), defaults: [] }
   }),
 
-  opendata: () => ({
-    summary: t(`${DOCS().length} documentos en PDF y JSON`, `${DOCS().length} documents as PDF and JSON`), title: t('Documentos oficiales', 'Official documents'),
-    text: t(`Cada documento llega en dos formatos: el PDF original de la administración y sus datos estructurados, listos para tu motor de decisión. `, `Each document comes in two formats: the original PDF from the administration and its structured data, ready for your decision engine. `) + (idLate() ? t('Descargados con el acceso del cliente por ', 'Downloaded with the customer’s access via ') + KYC_NAME()[accessMethod()] + '.' : t('Descargados con el certificado emitido a nombre del cliente.', 'Downloaded with the certificate issued in the customer’s name.')),
-    html: table([t('Documento', 'Document'), t('Administración', 'Administration'), t('Formato', 'Format')], DOCS().map(([, n, s]) => [`<strong>${n}</strong>`, s, `${tag('PDF')} ${tag('JSON')}`])),
-    json: { status: 'all_documents_downloaded', access: idLate() ? accessMethod() : 'customer_certificate', documents: DOCS().map(([k]) => ({ type: k, pdf: k + '.pdf', json: k + '.json' })) }
-  }),
+  opendata: () => {
+    const manual = isManual(), docs = DOCS(), origin = manual ? tag(t('Subida manual', 'Manual upload'), 'own') : tag(t('Fuente fiable', 'Trusted source'));
+    return {
+      summary: t(`${docs.length} ${docs.length > 1 ? 'documentos' : 'documento'} · ${manual ? 'Subida manual' : 'Fuente fiable'}`, `${docs.length} ${docs.length > 1 ? 'documents' : 'document'} · ${manual ? 'Manual upload' : 'Trusted source'}`),
+      title: manual ? t('Documentos subidos por el cliente', 'Documents uploaded by the customer') : t('Documentos oficiales', 'Official documents'),
+      text: manual ? t('Cada documento llega en dos formatos: el PDF que ha subido el cliente y sus datos estructurados. No vienen directamente de la administración.', 'Each document comes in two formats: the PDF uploaded by the customer and its structured data. They do not come directly from the administration.')
+        : t('Cada documento llega en dos formatos: el PDF original y sus datos estructurados, listos para tu motor de decisión. Belender los descarga directamente de cada administración.', 'Each document comes in two formats: the original PDF and its structured data, ready for your decision engine. Belender downloads them directly from each administration.'),
+      html: table([t('Documento', 'Document'), t('Administración', 'Administration'), t('Origen', 'Source'), t('Formato', 'Format')], docs.map(([, n, s]) => [`<strong>${n}</strong>`, s, origin, `${tag('PDF')} ${tag('JSON')}`])),
+      json: { status: manual ? 'all_documents_uploaded' : 'all_documents_downloaded', process: manual ? 'manual' : 'automatic', documents: docs.map(([k]) => ({ type: k, source: manual ? 'manual_upload' : 'trusted_source', pdf: k + '.pdf', json: k + '.json' })) }
+    };
+  },
 
   sign: () => ({
     summary: t('Contrato firmado con certificado', 'Contract signed with certificate'), title: t('Contrato firmado', 'Signed contract'),

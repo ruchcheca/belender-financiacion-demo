@@ -137,7 +137,7 @@ main{width:min(1480px,100%);margin:0 auto;padding:26px clamp(16px,4vw,64px) 30px
 .shot.is-taken{border:2px solid var(--green)}.shot.is-taken svg{opacity:1}.shot.is-taken span{color:var(--green-d)}
 .art{display:grid;place-items:center;flex:1 1 auto!important;min-height:190px;margin-bottom:12px;border-radius:16px;background:#f3f6f1;color:var(--green-d);overflow:hidden}
 .art svg{width:200px;height:auto}
-.art--dark{background:#141c17}.art--low{min-height:112px}
+.art--dark{background:#141c17}
 .art .wave{transform-origin:center;animation:wave 1.8s ease-out infinite;opacity:0}.art .wave:nth-of-type(2){animation-delay:.6s}
 @keyframes wave{0%{opacity:0;transform:scale(.7)}35%{opacity:.9}100%{opacity:0;transform:scale(1.15)}}
 .art svg.tilt{width:220px;animation:tilt 2.6s ease-in-out infinite}
@@ -152,6 +152,7 @@ main{width:min(1480px,100%);margin:0 auto;padding:26px clamp(16px,4vw,64px) 30px
 .success{flex:1 1 auto!important;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .success-icon{display:grid;place-items:center;width:72px;height:72px;margin-bottom:16px;border-radius:50%;background:var(--tint);color:var(--green-d);font-size:36px;font-weight:700}
 .success .screen-sub{max-width:240px}
+.upload{flex:none;margin-left:auto;min-height:32px;padding:0 12px;border:1px solid var(--green);border-radius:99px;background:#fff;color:var(--green-d);font-size:12px;font-weight:800}.upload:hover{background:#f7faf4}.upload.is-done{border-color:transparent;background:var(--tint)}
 .form-head{margin:6px 0 8px;font-size:13px;font-weight:800}
 
 /* Panel del journey: misma altura que el móvil, contenido arriba y navegación siempre abajo a la derecha */
@@ -172,8 +173,8 @@ main{width:min(1480px,100%);margin:0 auto;padding:26px clamp(16px,4vw,64px) 30px
 .track-group.is-lender .track-label{color:#5a86c2}.track-group.is-lender.is-current .track-label{color:#1f5fae}
 
 /* 3 · Outcome */
-.paths{display:flex;flex-wrap:wrap;gap:12px 28px;margin-bottom:20px}
-.path{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-size:14px;font-weight:700}
+.paths{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:20px}
+.paths-label{font-size:14px;font-weight:700}.step{padding:7px 13px;border-radius:99px;background:var(--tint);color:#3d6330;font-size:14px;font-weight:700}.step.is-pending{background:#eef0f5;color:#475068}
 .segmented{display:flex;flex-wrap:wrap;gap:3px;padding:4px;border-radius:12px;background:#eaefe6}
 .segmented button{min-height:34px;padding:0 13px;border:0;border-radius:9px;background:transparent;color:var(--slate);font-size:13.5px;font-weight:700}
 .segmented button:hover{color:var(--ink)}

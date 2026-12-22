@@ -9,31 +9,34 @@ const locale = () => (lang === 'en' ? 'en-GB' : 'es-ES');
 const S = {
   phase: 'config',
   on: { id: true, kyc: true, fraud: true, defaults: true, opendata: true, sign: true, monitor: true },
-  choice: { id: null },                     // id: wallet | chip | agent (el acceso del formulario lo decide el sistema)
+  choice: { process: null, id: null },      // los elige el cliente · process: auto | manual · id: wallet | chip | agent
+  uploads: new Set(),                       // proceso manual: documentos ya subidos
   form: 'kyc', fields: new Set(), custom: [], answers: {},
   docs: new Set(['employment_history', 'contributions', 'income_tax_return', 'aeat_debts', 'cirbe']),   // Opendata: qué se descarga
   alerts: new Set(['work', 'income', 'property', 'aapp']), period: 'monthly',                            // Seguimiento
   step: 'start', photos: { front: false, back: false },
   result: null, json: false, notice: ''
 };
-/* Con EUDI Wallet el cliente se identifica al principio. Si captura su documento, lo hace al final, con el préstamo ya
-   concedido: es el paso más incómodo y más caro. Hasta entonces no hay certificado y los documentos se descargan con el login. */
-const idLate = (m = idMethod()) => S.on.id && m !== 'wallet';
-const needsCertificate = () => S.on.sign || (S.on.opendata && !idLate());   // Seguimiento usa el poder
-const needsPublicData = () => S.on.kyc || S.on.opendata;
-const needsLogin = () => S.on.kyc || S.on.opendata;
+const needsCertificate = () => S.on.sign;   // se emite tras la identificación, que va después de conceder el préstamo; Seguimiento usa el poder
 const idMethod = () => S.choice.id || 'wallet';
-/* Un único login, que no elige el cliente: SMS si basta con la Seguridad Social; Cl@ve si hace falta otra administración.
-   Los documentos solo cuentan cuando la identificación va al final; si no, se descargan con el certificado del cliente. */
-const formNeedsClave = (m = idMethod()) => S.on.kyc && [...S.fields].some(k => { const f = FIELDS[k](); return !f.opts && !f.sms && !(f.fromId && S.on.id && !idLate(m)); });
-const docsNeedClave = (m = idMethod()) => S.on.opendata && idLate(m) && DOCS().some(([, , admin]) => admin !== SS());
-const accessMethod = (m = idMethod()) => formNeedsClave(m) || docsNeedClave(m) ? 'clave' : 'sms';
+/* Proceso automático: 1 código si todo está en la Seguridad Social (SMS: DNI, fecha de nacimiento y teléfono) y 2 si hace falta
+   algo más (Cl@ve: DNI y su caducidad; Seguridad Social y Agencia Tributaria). Cuentan las preguntas del formulario y los documentos. */
+const autoFields = () => S.on.kyc ? [...S.fields].map(k => FIELDS[k]()).filter(f => !f.opts) : [];
+const docAdmins = () => S.on.opendata ? DOCS().map(d => d[2]) : [];
+const accessMethod = () => autoFields().some(f => !f.sms) || docAdmins().some(a => a !== SS()) ? 'clave' : 'sms';
+const accesses = () => [[...autoFields().map(f => f[accessMethod()]), ...docAdmins()].includes(SS()) && 'ss', accessMethod() === 'clave' && 'aeat'].filter(Boolean);
+const ACCESS = () => ({ ss: t('Seguridad Social', 'Social Security'), aeat: t('Agencia Tributaria', 'Tax Agency') });
+const needsPublicData = () => accesses().length > 0;          // si no, no hay nada que automatizar y no se pregunta
+const isManual = () => needsPublicData() && S.choice.process === 'manual';
+const PROCESS_NAME = () => ({ auto: t('Proceso automático', 'Automatic process'), manual: t('Proceso manual', 'Manual process') });
 const ID_NAME = () => ({ wallet: 'EUDI Wallet', chip: t('DNI con chip', 'ID card with chip'), agent: t('DNI con agente', 'ID card with agent') });
-const KYC_NAME = () => ({ clave: 'Cl@ve', sms: 'SMS' });
 
 /* ---------- Iconos ---------- */
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
+  process: svg('<path d="M4 7h11M12 4l3 3-3 3M20 17H9M12 14l-3 3 3 3"/>'),
+  auto: svg('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'),
+  manual: svg('<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'),
   id: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h3"/>'),
   kyc: svg('<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5"/>'),
   fraud: svg('<path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6zM12 8v5M12 16.2v.1"/>'),
@@ -60,14 +63,14 @@ const MOD = {
   id: () => ({ name: t('Identificación', 'Identification'), text: t('El cliente acredita quién es con su EUDI Wallet o capturando su documento de identidad.<br>Cumple la nueva normativa europea de identificación (julio de 2027) y de EUDI Wallet (diciembre de 2027).', 'The customer proves who they are with their EUDI Wallet or by capturing their ID document.<br>Complies with the new EU rules on identification (July 2027) and on the EUDI Wallet (December 2027).') }),
   kyc: () => ({ name: t('KYC / Formulario de datos personales', 'KYC / Personal data form'), short: S.form === 'kyc' ? 'KYC' : t('Formulario', 'Form'), text: t('Tu formulario, autorrellenado con los datos que el cliente tiene en las AAPP y validado por él.', 'Your form, filled in with the data public administrations hold about the customer and validated by them.') }),
   fraud: () => ({ name: t('Fraude', 'Fraud'), text: t('Analiza el dispositivo en segundo plano y te avisa de las señales de riesgo.', 'Analyses the device in the background and flags risk signals to you.') }),
-  defaults: () => ({ name: t('Fichero de impagos', 'Defaults register'), text: t('Comprueba con el DNI de la solicitud si el cliente tiene impagos registrados.', 'Checks, with the ID number from the application, whether the customer has recorded defaults.') }),
+  defaults: () => ({ name: t('Fichero de impagos', 'Defaults register'), text: t('Comprueba con el DNI del cliente si tiene impagos registrados.', 'Checks, with the customer’s ID number, whether they have recorded defaults.') }),
   opendata: () => ({ name: 'Opendata', text: t('Extracción de documentos y datos de las AAPP: el PDF original y sus datos estructurados.', 'Retrieval of documents and data from public administrations: the original PDF and its structured data.') }),
   sign: () => ({ name: t('Firma', 'Signature'), text: t('El cliente firma el contrato con su certificado digital.', 'The customer signs the contract with their digital certificate.') }),
   monitor: () => ({ name: t('Seguimiento y/o alertas', 'Monitoring and/or alerts'), text: t('Durante 5 años puedes actualizar la información a demanda o configurar alertas automáticas.', 'For 5 years you can update the information on demand or set up automatic alerts.') })
 };
 const shortName = m => MOD[m]().short || MOD[m]().name;
 const listNames = keys => new Intl.ListFormat(lang, { type: 'conjunction' }).format(keys.map(shortName));
-const modName = m => m === 'lender' ? t('Financiador', 'Lender') : m === 'consent' ? t('Autorización', 'Authorisation') : m === 'access' ? t('Acceso', 'Access') : shortName(m);
+const modName = m => m === 'lender' ? t('Financiador', 'Lender') : m === 'process' ? t('Proceso', 'Process') : m === 'consent' ? t('Autorización', 'Authorisation') : m === 'access' ? t('Acceso', 'Access') : shortName(m);
 
 /* ---------- Preguntas del formulario ----------
    clave / sms = administración de la que sale el dato con cada acceso (null = ese acceso no lo trae).
@@ -76,7 +79,7 @@ const SS = () => t('Seguridad Social', 'Social Security'), AEAT = () => 'AEAT';
 const FIELDS = {
   full_name: () => ({ l: t('Nombre y apellidos', 'Full name'), v: 'Lucía Martín Soler', clave: SS(), sms: SS() }),
   birth_date: () => ({ l: t('Fecha de nacimiento', 'Date of birth'), v: '14/03/1991', clave: SS(), sms: SS() }),
-  nationality: () => ({ l: t('Nacionalidad', 'Nationality'), v: t('Española', 'Spanish'), clave: AEAT(), sms: null, fromId: true }),
+  nationality: () => ({ l: t('Nacionalidad', 'Nationality'), v: t('Española', 'Spanish'), clave: AEAT(), sms: null }),
   address: () => ({ l: t('Domicilio', 'Address'), v: t('Calle Ejemplo 12, Madrid', '12 Example Street, Madrid'), clave: AEAT(), sms: SS() }),
   phone: () => ({ l: t('Teléfono', 'Phone'), v: '600 000 000', clave: SS(), sms: SS() }),
   marital_status: () => ({ l: t('Estado civil', 'Marital status'), v: t('Soltera', 'Single'), clave: AEAT(), sms: null }),
@@ -100,14 +103,14 @@ const FORM_FIELDS = {
 function setForm(f) { S.form = FORM_FIELDS[f] ? f : 'kyc'; S.fields = new Set(FORM_FIELDS[S.form]); S.answers = {}; }
 setForm(new URLSearchParams(location.search).get('f') || 'kyc');
 
-/* Cada pregunta activa, con su respuesta y su origen según el acceso elegido (source null = la declara el cliente). */
+/* Cada pregunta activa, con su respuesta y su origen (source null = la declara el cliente). En el proceso manual las declara todas. */
 function formRows() {
-  const rows = Object.keys(FIELDS).filter(k => S.fields.has(k)).map(k => {
-    const f = FIELDS[k]();
-    const source = f.opts ? null : f[accessMethod()] || (f.fromId && S.on.id && !idLate() ? t('Identificación', 'Identification') : null);
-    const v = accessMethod() === 'sms' && f.vSms || f.v;
+  const manual = isManual(), rows = Object.keys(FIELDS).filter(k => S.fields.has(k)).map(k => {
+    const f = FIELDS[k](), source = f.opts || manual ? null : f[accessMethod()];
+    const v = !manual && accessMethod() === 'sms' && f.vSms || f.v;
     return { key: k, label: f.l, opts: f.opts, source, value: source ? v : f.opts ? f.opts[S.answers[k] || 0] : S.answers[k] || v };
   });
+  if (manual) rows.unshift({ key: 'document_number', label: 'DNI', source: null, value: S.answers.document_number || '00000000T' });   // en el automático se pide para el acceso
   return rows.concat(S.custom.map((q, i) => ({ key: 'custom_' + (i + 1), label: q, source: null, value: S.answers['custom_' + (i + 1)] || t('Respuesta del cliente', 'Customer’s answer') })));
 }
 
