@@ -17,7 +17,6 @@ const S = {
   step: 'start', photos: { front: false, back: false },
   result: null, json: false, notice: ''
 };
-const needsCertificate = () => S.on.sign;   // se emite tras la identificación, que va después de conceder el préstamo; Seguimiento usa el poder
 const idMethod = () => S.choice.id || 'wallet';
 /* Proceso automático: 1 código si todo está en la Seguridad Social (SMS: DNI, fecha de nacimiento y teléfono) y 2 si hace falta
    algo más (Cl@ve: DNI y su caducidad; Seguridad Social y Agencia Tributaria). Cuentan las preguntas del formulario y los documentos. */

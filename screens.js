@@ -22,7 +22,7 @@ function journeySteps() {
   const o = S.on, list = [{ key: 'start', mod: 'lender' }];
   const add = (mod, ...keys) => keys.forEach(key => list.push({ key, mod }));
   if (needsPublicData()) add('process', 'process');
-  if (o.kyc || o.opendata || needsCertificate()) add('consent', 'consent');
+  if (o.kyc || o.opendata || o.sign) add('consent', 'consent');
   if (needsPublicData() && !isManual()) add('access', 'accessData', ...accesses());   // un código por administración
   if (o.kyc) add('kyc', 'kycForm');
   if (o.opendata) add('opendata', isManual() ? 'upload' : 'documents');
@@ -155,7 +155,7 @@ const SCREENS = {
   consent: () => {
     const rows = [
       needsPublicData() && !isManual() && t('Autorizo la consulta de mis datos en las Administraciones Públicas.', 'I authorise my data held by public administrations to be consulted.'),
-      needsCertificate() && t('Autorizo la emisión de un certificado digital a mi nombre.', 'I authorise a digital certificate to be issued in my name.'),
+      S.on.monitor && t('Autorizo la emisión de un certificado digital a mi nombre.', 'I authorise a digital certificate to be issued in my name.'),
       S.on.monitor && t('Autorizo a Belender a usar un poder durante 5 años para actualizar mis datos. Confirmaré cada actualización.', 'I authorise Belender to use a power of attorney for 5 years to update my data. I will confirm each update.'),
       t('Autorizo el envío de mis datos al financiador.', 'I authorise my data to be sent to the lender.')
     ].filter(Boolean);
