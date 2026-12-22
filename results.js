@@ -52,13 +52,28 @@ const RESULTS = {
     };
   },
 
-  /* Validaciones y formato de entrega pendientes de definir. */
-  fraud: () => ({
-    summary: t('Entrega en definición', 'Deliverable being defined'), title: t('Alertas de fraude del dispositivo', 'Device fraud alerts'),
-    text: t('El dispositivo se analiza en segundo plano durante el recorrido. El resultado llega solo aquí, junto con el resto de la entrega.', 'The device is analysed in the background during the journey. The result appears only here, with the rest of the deliverables.'),
-    html: ticks([t('No añade pantallas al recorrido del cliente', 'Adds no screens to the customer journey'), t('No detiene la solicitud', 'Does not stop the application'), t('Tú decides qué hacer con cada alerta', 'You decide what to do with each alert')]) + `<p class="callout"><strong>${t('En definición.', 'Being defined.')}</strong> ${t('Estamos concretando qué validaciones incluye y en qué formato se entregan.', 'We are working out which checks it includes and the format in which they are delivered.')}</p>`,
-    json: null
-  }),
+  fraud: () => {
+    const keys = activeChecks(), n = keys.length, C = CHECKS(), sim = '2022-03-12';
+    const found = {
+      second_chance: t('No consta en ningún proceso de condonación de deudas', 'Not found in any debt relief process'),
+      subscriber_match: S.on.sign ? t('El DNI es del titular del teléfono con el que firma el contrato', 'The ID number belongs to the owner of the phone used to sign the contract') : t('El DNI es del titular del teléfono del cliente', 'The ID number belongs to the owner of the customer’s phone'),
+      sanctions_pep: t('No consta en listas de sanciones nacionales ni internacionales, ni en listas PEP', 'Not found on national or international sanctions lists, or on PEP lists'),
+      sim_swapping: t('Tarjeta SIM activada el ', 'SIM card activated on ') + new Date(sim + 'T12:00').toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
+    };
+    const json = {
+      second_chance: { alert: false, debt_relief_process: false },
+      subscriber_match: { alert: false, document_number: '00000000T', phone: '600000000', owner_match: true },
+      sanctions_pep: { alert: false, national_sanctions: false, international_sanctions: false, pep: false },
+      sim_swapping: { alert: false, sim_activation_date: sim }
+    };
+    return {
+      summary: t(`${n} ${n > 1 ? 'comprobaciones' : 'comprobación'}, sin alertas`, `${n} ${n > 1 ? 'checks' : 'check'}, no alerts`), title: t('Comprobaciones de fraude', 'Fraud checks'),
+      text: t('Recibes el resultado de cada comprobación que has activado. Se hacen en segundo plano y no añaden pantallas al recorrido del cliente.', 'You receive the result of each check you have switched on. They run in the background and add no screens to the customer journey.'),
+      html: table([t('Comprobación', 'Check'), t('Resultado', 'Result'), t('Aviso', 'Flag')], keys.map(k => [`<strong>${C[k][0]}</strong>`, found[k], tag(t('Sin alerta', 'No alert'))])) +
+        `<p class="callout">${t('Una alerta no detiene la solicitud: tú decides qué hacer con ella.', 'An alert does not stop the application: you decide what to do with it.')}</p>`,
+      json: { status: 'no_alerts', checked_at: isoDate(), checks: Object.fromEntries(keys.map(k => [k, json[k]])) }
+    };
+  },
 
   opendata: () => {
     const manual = isManual(), docs = DOCS(), origin = manual ? tag(t('Subida manual', 'Manual upload'), 'own') : tag(t('Fuente fiable', 'Trusted source'));

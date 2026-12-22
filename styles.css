@@ -69,6 +69,7 @@ main{width:min(1480px,100%);margin:0 auto;padding:26px clamp(16px,4vw,64px) 30px
 .check input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--green-d)}
 .check small{margin-left:auto;padding-left:10px;color:var(--slate);font-size:12.5px;white-space:nowrap}
 .check button{margin-left:auto;border:0;background:transparent;color:var(--slate);font-size:13px;text-decoration:underline}
+.check.is-long{gap:12px;padding:12px 0;border-top:1px solid #edf1ea}.check.is-long:first-child{border:0}.check.is-long strong,.check.is-long span span{display:block}.check.is-long span span{margin-top:3px;color:var(--slate);font-size:14px;line-height:1.42}
 .add{display:flex;gap:8px;margin-top:10px}
 .add input{flex:1;min-width:0;height:42px;padding:0 12px;border:1px solid #cfd8c9;border-radius:10px}
 .add .secondary{min-height:42px;padding:0 14px;font-size:14px}

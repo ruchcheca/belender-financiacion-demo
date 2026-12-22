@@ -13,6 +13,7 @@ const S = {
   uploads: new Set(),                       // proceso manual: documentos ya subidos
   form: 'kyc', fields: new Set(), custom: [], answers: {},
   docs: new Set(['employment_history', 'contributions', 'income_tax_return', 'aeat_debts', 'cirbe']),   // Opendata: qué se descarga
+  checks: new Set(['second_chance', 'subscriber_match', 'sanctions_pep', 'sim_swapping']),                 // Fraude
   alerts: new Set(['work', 'income', 'property', 'aapp']), period: 'monthly',                            // Seguimiento
   step: 'start', photos: { front: false, back: false },
   result: null, json: false, notice: ''
@@ -60,7 +61,7 @@ const FORMS = {
 const MOD = {
   id: () => ({ name: t('Identificación', 'Identification'), text: t('El cliente acredita quién es con su EUDI Wallet o capturando su documento de identidad.<br>Cumple la nueva normativa europea de identificación (julio de 2027) y de EUDI Wallet (diciembre de 2027).', 'The customer proves who they are with their EUDI Wallet or by capturing their ID document.<br>Complies with the new EU rules on identification (July 2027) and on the EUDI Wallet (December 2027).') }),
   kyc: () => ({ name: t('KYC / Formulario de datos personales', 'KYC / Personal data form'), short: S.form === 'kyc' ? 'KYC' : t('Formulario', 'Form'), text: t('Tu formulario, autorrellenado con los datos que el cliente tiene en las AAPP y validado por él.', 'Your form, filled in with the data public administrations hold about the customer and validated by them.') }),
-  fraud: () => ({ name: t('Fraude', 'Fraud'), text: t('Analiza el dispositivo en segundo plano y te avisa de las señales de riesgo.', 'Analyses the device in the background and flags risk signals to you.') }),
+  fraud: () => ({ name: t('Fraude', 'Fraud'), text: t('Comprobaciones en segundo plano que te avisan de las señales de riesgo. Tú eliges cuáles activar.', 'Background checks that flag risk signals to you. You choose which ones to switch on.') }),
   opendata: () => ({ name: 'Opendata', text: t('Extracción de documentos y datos de las AAPP: el PDF original y sus datos estructurados.', 'Retrieval of documents and data from public administrations: the original PDF and its structured data.') }),
   sign: () => ({ name: t('Firma', 'Signature'), text: t('El cliente firma el contrato con su certificado digital.', 'The customer signs the contract with their digital certificate.') }),
   monitor: () => ({ name: t('Seguimiento y/o alertas', 'Monitoring and/or alerts'), text: t('Durante 5 años puedes actualizar la información a demanda o configurar alertas automáticas.', 'For 5 years you can update the information on demand or set up automatic alerts.') })
@@ -121,6 +122,16 @@ const DOC_GROUPS = () => [
 ];
 /* Documentos marcados: [clave, nombre, administración] */
 const DOCS = () => DOC_GROUPS().flatMap(([admin, docs]) => docs.filter(([k]) => S.docs.has(k)).map(([k, n]) => [k, n, admin]));
+
+/* ---------- Comprobaciones de Fraude ---------- */
+/* Cada una se activa por separado: [nombre, qué valida]. Sin Firma no hay teléfono de firma y se comprueba el del cliente. */
+const CHECKS = () => ({
+  second_chance: [t('Segunda oportunidad', 'Second Chance Law'), t('Valida que el cliente no está inmerso en un proceso de condonación de deudas.', 'Checks that the customer is not going through a debt relief process.')],
+  subscriber_match: ['Subscriber match', S.on.sign ? t('Valida que el documento de identidad es del titular del teléfono con el que firma el contrato.', 'Checks that the ID document belongs to the owner of the phone number used to sign the contract.') : t('Valida que el documento de identidad es del titular del teléfono del cliente.', 'Checks that the ID document belongs to the owner of the customer’s phone number.')],
+  sanctions_pep: [t('Listas de sanciones / PEP', 'Sanctions / PEP lists'), t('Valida si el cliente consta en listas de sanciones nacionales o internacionales, o en listas de personas con responsabilidad pública (PEP).', 'Checks whether the customer appears on national or international sanctions lists, or on lists of politically exposed persons (PEP).')],
+  sim_swapping: ['SIM swapping', t('Valida la fecha de activación de la tarjeta SIM.', 'Checks the activation date of the SIM card.')]
+});
+const activeChecks = () => Object.keys(CHECKS()).filter(k => S.checks.has(k));
 
 /* ---------- Alertas de Seguimiento ---------- */
 /* «Cambio en inmuebles»: cambios en las propiedades del cliente que vemos en el Catastro. */

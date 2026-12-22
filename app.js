@@ -37,6 +37,7 @@
   /* ---------- 1 · Configuración ---------- */
   const SETUP = {   // módulos con botón de configuración
     kyc: () => { const n = S.fields.size + S.custom.length; return t(`Configurar preguntas (${n})`, `Configure questions (${n})`); },
+    fraud: () => t(`Configurar comprobaciones (${S.checks.size})`, `Configure checks (${S.checks.size})`),
     opendata: () => t(`Configurar documentos (${S.docs.size})`, `Configure documents (${S.docs.size})`),
     monitor: () => t(`Configurar alertas (${S.alerts.size})`, `Configure alerts (${S.alerts.size})`)
   };
@@ -55,7 +56,7 @@
   }
   let dialogKind = 'kyc';
   function openDialog(kind) { dialogKind = kind; renderDialog(); dialog.showModal(); }
-  function renderDialog() { dialog.classList.toggle('is-narrow', dialogKind === 'monitor'); ({ kyc: renderForm, opendata: renderDocs, monitor: renderAlerts })[dialogKind](); }
+  function renderDialog() { dialog.classList.toggle('is-narrow', ['fraud', 'monitor'].includes(dialogKind)); ({ kyc: renderForm, fraud: renderChecks, opendata: renderDocs, monitor: renderAlerts })[dialogKind](); }
   function renderForm() {
     const keys = Object.keys(FIELDS), row = k => { const f = FIELDS[k](); return `<label class="check"><input type="checkbox" data-field="${k}" ${S.fields.has(k) ? 'checked' : ''}><span>${f.l}</span>${f.opts ? '' : `<small>${f.sms ? t('Cl@ve o SMS', 'Cl@ve or SMS') : t('Solo Cl@ve', 'Cl@ve only')}</small>`}</label>`; };
     dialog.setAttribute('aria-labelledby', 'kyc-title');
@@ -69,6 +70,19 @@
     $$('[data-remove]', dialog).forEach(b => b.addEventListener('click', () => { S.custom.splice(+b.dataset.remove, 1); S.answers = {}; renderDialog(); $('#custom-q').focus(); }));
     $('.add', dialog).addEventListener('submit', e => { e.preventDefault(); const q = $('#custom-q').value.trim(); if (!q) return; S.custom.push(q); renderDialog(); $('#custom-q').focus(); });
     $('#close-kyc').addEventListener('click', () => dialog.close());
+  }
+  function checksLine() {
+    const n = S.checks.size;
+    return !n ? t('Marca al menos una comprobación.', 'Select at least one check.')
+      : t(`${n} ${n > 1 ? 'comprobaciones marcadas' : 'comprobación marcada'}.`, `${n} ${n > 1 ? 'checks' : 'check'} selected.`);
+  }
+  function renderChecks() {
+    dialog.setAttribute('aria-labelledby', 'dlg-title');
+    dialog.innerHTML = `<div class="dialog-head"><h2 id="dlg-title">${t('Comprobaciones de fraude', 'Fraud checks')}</h2><p>${t('Marca las que necesitas. Cada una funciona por separado.', 'Select the ones you need. Each one works on its own.')}</p></div>
+      <div class="dialog-body is-single"><div>${Object.entries(CHECKS()).map(([k, [name, text]]) => `<label class="check is-long"><input type="checkbox" data-check="${k}" ${S.checks.has(k) ? 'checked' : ''}><span><strong>${name}</strong><span>${text}</span></span></label>`).join('')}</div></div>
+      <div class="dialog-foot"><p class="dialog-access" id="dlg-access" role="status">${checksLine()}</p><button class="primary" type="button" id="close-dialog" ${S.checks.size ? '' : 'disabled'}>${t('Guardar comprobaciones', 'Save checks')}</button></div>`;
+    $$('[data-check]', dialog).forEach(c => c.addEventListener('change', () => { c.checked ? S.checks.add(c.dataset.check) : S.checks.delete(c.dataset.check); $('#dlg-access').innerHTML = checksLine(); $('#close-dialog').disabled = !S.checks.size; }));
+    $('#close-dialog').addEventListener('click', () => dialog.close());
   }
   function docsLine() {
     const n = S.docs.size;
@@ -99,7 +113,7 @@
     $$('[data-alert]', dialog).forEach(c => c.addEventListener('change', () => { c.checked ? S.alerts.add(c.dataset.alert) : S.alerts.delete(c.dataset.alert); $('#dlg-access').innerHTML = alertsLine(); }));
     $('#close-dialog').addEventListener('click', () => dialog.close());
   }
-  dialog.addEventListener('cancel', e => { if (dialogKind === 'opendata' && !S.docs.size) e.preventDefault(); });
+  dialog.addEventListener('cancel', e => { if (dialogKind === 'opendata' && !S.docs.size || dialogKind === 'fraud' && !S.checks.size) e.preventDefault(); });
   dialog.addEventListener('close', () => { if (S.phase === 'config') { render(); $(`[data-setup="${dialogKind}"]`)?.focus(); } });
 
   /* ---------- 2 · Customer journey ---------- */
