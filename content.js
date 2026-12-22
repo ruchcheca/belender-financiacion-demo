@@ -8,7 +8,7 @@ const locale = () => (lang === 'en' ? 'en-GB' : 'es-ES');
 /* ---------- Estado ---------- */
 const S = {
   phase: 'config',
-  on: { id: true, kyc: true, fraud: true, defaults: true, opendata: true, sign: true, monitor: true },
+  on: { id: true, kyc: true, fraud: true, opendata: true, sign: true, monitor: true },
   choice: { process: null, id: null },      // los elige el cliente · process: auto | manual · id: wallet | chip | agent
   uploads: new Set(),                       // proceso manual: documentos ya subidos
   form: 'kyc', fields: new Set(), custom: [], answers: {},
@@ -42,7 +42,6 @@ const ICON = {
   opendata: svg('<path d="M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>'),
   sign: svg('<path d="M4 20c3-6 5-6 6-3s3 2 4-1 3-1 6 0M14 4l5 5-7 7H8v-4z"/>'),
   monitor: svg('<path d="M20 11a8 8 0 0 0-14.5-3.5L3 10M4 13a8 8 0 0 0 14.5 3.5L21 14M3 5v5h5M21 19v-5h-5"/>'),
-  defaults: svg('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.6a4.5 4.5 0 1 0 0 6.8M7.5 10.8h6M7.5 13.2h6"/>'),
   consent: svg('<path d="M9 12l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="4"/>'),
   lender: svg('<path d="M4 20V6l8-3 8 3v14M2 20h20M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 20v-3h4v3"/>'),
   wallet: svg('<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M16 14h.01M6 5V3h12v2"/>'),
@@ -53,7 +52,7 @@ const ICON = {
 };
 
 /* ---------- Módulos ---------- */
-const MODULES = ['id', 'kyc', 'fraud', 'defaults', 'opendata', 'sign', 'monitor'];
+const MODULES = ['id', 'kyc', 'fraud', 'opendata', 'sign', 'monitor'];
 const FORMS = {
   kyc: () => ({ name: 'KYC', text: t('Conocer al cliente: quién es, a qué se dedica y de dónde sale su dinero.', 'Know your customer: who they are, what they do and where their money comes from.') }),
   situation: () => ({ name: t('Situación económica, laboral y familiar', 'Financial, employment and family situation'), text: t('Estudiar la operación: ingresos, empleo, vivienda y personas a cargo.', 'Assess the transaction: income, employment, housing and dependants.') })
@@ -62,7 +61,6 @@ const MOD = {
   id: () => ({ name: t('Identificación', 'Identification'), text: t('El cliente acredita quién es con su EUDI Wallet o capturando su documento de identidad.<br>Cumple la nueva normativa europea de identificación (julio de 2027) y de EUDI Wallet (diciembre de 2027).', 'The customer proves who they are with their EUDI Wallet or by capturing their ID document.<br>Complies with the new EU rules on identification (July 2027) and on the EUDI Wallet (December 2027).') }),
   kyc: () => ({ name: t('KYC / Formulario de datos personales', 'KYC / Personal data form'), short: S.form === 'kyc' ? 'KYC' : t('Formulario', 'Form'), text: t('Tu formulario, autorrellenado con los datos que el cliente tiene en las AAPP y validado por él.', 'Your form, filled in with the data public administrations hold about the customer and validated by them.') }),
   fraud: () => ({ name: t('Fraude', 'Fraud'), text: t('Analiza el dispositivo en segundo plano y te avisa de las señales de riesgo.', 'Analyses the device in the background and flags risk signals to you.') }),
-  defaults: () => ({ name: t('Fichero de impagos', 'Defaults register'), text: t('Comprueba con el DNI del cliente si tiene impagos registrados.', 'Checks, with the customer’s ID number, whether they have recorded defaults.') }),
   opendata: () => ({ name: 'Opendata', text: t('Extracción de documentos y datos de las AAPP: el PDF original y sus datos estructurados.', 'Retrieval of documents and data from public administrations: the original PDF and its structured data.') }),
   sign: () => ({ name: t('Firma', 'Signature'), text: t('El cliente firma el contrato con su certificado digital.', 'The customer signs the contract with their digital certificate.') }),
   monitor: () => ({ name: t('Seguimiento y/o alertas', 'Monitoring and/or alerts'), text: t('Durante 5 años puedes actualizar la información a demanda o configurar alertas automáticas.', 'For 5 years you can update the information on demand or set up automatic alerts.') })

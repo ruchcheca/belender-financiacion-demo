@@ -227,7 +227,7 @@ const SCREENS = {
   approved: () => ({
     screen: success(t('¡Préstamo concedido!', 'Loan approved!'), S.on.sign ? t('Solo falta verificar tu identidad y firmar el contrato.', 'All that’s left is verifying your identity and signing the contract.') : t('Solo falta verificar tu identidad.', 'All that’s left is verifying your identity.'), t('Verificar mi identidad', 'Verify my identity')),
     title: t('Tu decisión de riesgo', 'Your credit decision'),
-    text: ['kyc', 'opendata', 'fraud', 'defaults'].some(m => S.on[m]) ? t('Con la información ya entregada, el financiador decide. Belender no interviene en esta decisión.', 'With the information already delivered, the lender decides. Belender plays no part in this decision.') : t('El financiador decide si concede el préstamo. Belender no interviene en esta decisión.', 'The lender decides whether to approve the loan. Belender plays no part in this decision.'),
+    text: ['kyc', 'opendata', 'fraud'].some(m => S.on[m]) ? t('Con la información ya entregada, el financiador decide. Belender no interviene en esta decisión.', 'With the information already delivered, the lender decides. Belender plays no part in this decision.') : t('El financiador decide si concede el préstamo. Belender no interviene en esta decisión.', 'The lender decides whether to approve the loan. Belender plays no part in this decision.'),
     detail: t('Ahora el cliente se identifica. Es el paso más incómodo y más caro, así que solo llegan a él los clientes con el préstamo concedido.', 'Now the customer identifies themselves. It is the most demanding and most expensive step, so only customers with an approved loan reach it.')
   }),
 

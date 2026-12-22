@@ -1,5 +1,5 @@
 /* Outcome: qué recibe el financiador de cada módulo, según el recorrido elegido. */
-const JSON_KEY = { id: 'identification', kyc: 'personal_data_form', fraud: 'fraud', defaults: 'defaults_register', opendata: 'opendata', sign: 'signature', monitor: 'monitoring' };
+const JSON_KEY = { id: 'identification', kyc: 'personal_data_form', fraud: 'fraud', opendata: 'opendata', sign: 'signature', monitor: 'monitoring' };
 
 const table = (heads, rows, cls = '') => `<div class="scroll"><table class="${cls}">${heads ? `<thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const ticks = list => `<ul class="ticks">${list.map(x => `<li>${x}</li>`).join('')}</ul>`;
@@ -58,15 +58,6 @@ const RESULTS = {
     text: t('El dispositivo se analiza en segundo plano durante el recorrido. El resultado llega solo aquí, junto con el resto de la entrega.', 'The device is analysed in the background during the journey. The result appears only here, with the rest of the deliverables.'),
     html: ticks([t('No añade pantallas al recorrido del cliente', 'Adds no screens to the customer journey'), t('No detiene la solicitud', 'Does not stop the application'), t('Tú decides qué hacer con cada alerta', 'You decide what to do with each alert')]) + `<p class="callout"><strong>${t('En definición.', 'Being defined.')}</strong> ${t('Estamos concretando qué validaciones incluye y en qué formato se entregan.', 'We are working out which checks it includes and the format in which they are delivered.')}</p>`,
     json: null
-  }),
-
-  /* Consulta con el DNI del cliente. El cliente de la demo no figura; el formato es ilustrativo. */
-  defaults: () => ({
-    summary: t('No figura con impagos', 'No recorded defaults'), title: t('Fichero de impagos', 'Defaults register'),
-    text: t('Se consulta con el DNI del cliente, sin ningún paso más por su parte.', 'The check uses the customer’s ID number, with no further steps on their side.'),
-    html: table(null, [['DNI', '00000000T'], [t('Fecha de la consulta', 'Check date'), today()], [t('Resultado', 'Result'), t('No figura con impagos', 'No recorded defaults')]], 'kv') +
-      `<p class="callout">${t('Si el cliente figura, recibes cada impago registrado: acreedor, importe y fecha.', 'If the customer is listed, you receive each recorded default: creditor, amount and date.')}</p>`,
-    json: { status: 'not_found', document_number: '00000000T', checked_at: isoDate(), defaults: [] }
   }),
 
   opendata: () => {
