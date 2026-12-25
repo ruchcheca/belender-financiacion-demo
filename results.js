@@ -56,13 +56,11 @@ const RESULTS = {
     const keys = activeChecks(), n = keys.length, C = CHECKS(), sim = '2022-03-12';
     const found = {
       second_chance: t('No consta en ningún proceso de condonación de deudas', 'Not found in any debt relief process'),
-      subscriber_match: S.on.sign ? t('El DNI es del titular del teléfono con el que firma el contrato', 'The ID number belongs to the owner of the phone used to sign the contract') : t('El DNI es del titular del teléfono del cliente', 'The ID number belongs to the owner of the customer’s phone'),
       sanctions_pep: t('No consta en listas de sanciones nacionales ni internacionales, ni en listas PEP', 'Not found on national or international sanctions lists, or on PEP lists'),
       sim_swapping: t('Tarjeta SIM activada el ', 'SIM card activated on ') + new Date(sim + 'T12:00').toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
     };
     const json = {
       second_chance: { alert: false, debt_relief_process: false },
-      subscriber_match: { alert: false, document_number: '00000000T', phone: '600000000', owner_match: true },
       sanctions_pep: { alert: false, national_sanctions: false, international_sanctions: false, pep: false },
       sim_swapping: { alert: false, sim_activation_date: sim }
     };

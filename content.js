@@ -13,7 +13,7 @@ const S = {
   uploads: new Set(),                       // proceso manual: documentos ya subidos
   form: 'kyc', fields: new Set(), custom: [], answers: {},
   docs: new Set(['employment_history', 'contributions', 'income_tax_return', 'aeat_debts', 'cirbe']),   // Opendata: qué se descarga
-  checks: new Set(['second_chance', 'subscriber_match', 'sanctions_pep', 'sim_swapping']),                 // Fraude
+  checks: new Set(['second_chance', 'sanctions_pep', 'sim_swapping']),                 // Fraude
   alerts: new Set(['work', 'income', 'property', 'aapp']), period: 'monthly',                            // Seguimiento
   step: 'start', photos: { front: false, back: false },
   result: null, json: false, notice: ''
@@ -124,10 +124,9 @@ const DOC_GROUPS = () => [
 const DOCS = () => DOC_GROUPS().flatMap(([admin, docs]) => docs.filter(([k]) => S.docs.has(k)).map(([k, n]) => [k, n, admin]));
 
 /* ---------- Comprobaciones de Fraude ---------- */
-/* Cada una se activa por separado: [nombre, qué valida]. Sin Firma no hay teléfono de firma y se comprueba el del cliente. */
+/* Cada una se activa por separado: [nombre, qué valida]. */
 const CHECKS = () => ({
   second_chance: [t('Segunda oportunidad', 'Second Chance Law'), t('Valida que el cliente no está inmerso en un proceso de condonación de deudas.', 'Checks that the customer is not going through a debt relief process.')],
-  subscriber_match: ['Subscriber match', S.on.sign ? t('Valida que el documento de identidad es del titular del teléfono con el que firma el contrato.', 'Checks that the ID document belongs to the owner of the phone number used to sign the contract.') : t('Valida que el documento de identidad es del titular del teléfono del cliente.', 'Checks that the ID document belongs to the owner of the customer’s phone number.')],
   sanctions_pep: [t('Listas de sanciones / PEP', 'Sanctions / PEP lists'), t('Valida si el cliente consta en listas de sanciones nacionales o internacionales, o en listas de personas con responsabilidad pública (PEP).', 'Checks whether the customer appears on national or international sanctions lists, or on lists of politically exposed persons (PEP).')],
   sim_swapping: ['SIM swapping', t('Valida la fecha de activación de la tarjeta SIM.', 'Checks the activation date of the SIM card.')]
 });

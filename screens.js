@@ -113,7 +113,7 @@ const SCREENS = {
     title: t('Primero, el chip por NFC', 'First, the chip via NFC'),
     text: t('El chip devuelve los datos y la foto firmados por el emisor del documento. Según se pueda leer o no, cambian los pasos siguientes.', 'The chip returns data and a photo signed by the document issuer. The next steps depend on whether it can be read.'),
     list: [t('<strong>Si se lee:</strong> anverso y reverso.', '<strong>If it can be read:</strong> front and back.'), t('<strong>Si no se lee:</strong> anverso, reverso, holograma, selfie y un código por SMS. Después lo revisa un agente.', '<strong>If it cannot be read:</strong> front, back, hologram, selfie and an SMS code. An agent then reviews it.')],
-    detail: t('La lectura se hace con un SDK que integras en tu app.', 'The chip is read with an SDK that you integrate into your app.')
+    detail: t('<strong>La opción del chip solo se muestra en dos casos:</strong> dentro de tu app, con un SDK que integras, o en la web desde un iPhone. En los demás, el cliente pasa directamente a capturar el documento con la cámara.', '<strong>The chip option is only shown in two cases:</strong> inside your app, with an SDK that you integrate, or on the web from an iPhone. In all other cases, the customer goes straight to capturing the document with the camera.')
   }),
   front: () => ({
     screen: head(t('Documento de identidad', 'ID document'), t('Captura del anverso', 'Front capture'), t('Centra la cara de delante del DNI en el recuadro y espera a que se capture.', 'Centre the front of your ID card in the frame and wait for it to be captured.')) + shot('front'),
